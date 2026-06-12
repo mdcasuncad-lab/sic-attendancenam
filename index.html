@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Attendance | San Isidro College</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --glass-border-strong: rgba(255, 255, 255, 0.35);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.25);
+            --primary-purple: #8b5cf6;
+            --primary-pink: #ec4899;
+            --primary-blue: #3b82f6;
+            --text-dark: #0f0a1e;
+            --text-light: #f8fafc;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 25%, #4c1d95 50%, #be185d 75%, #1e3a8a 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 20s ease infinite;
+            min-height: 100vh;
+            color: var(--text-light);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px; height: 600px;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/San_Isidro_College_logo.png/600px-San_Isidro_College_logo.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+            filter: brightness(2);
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .particles {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px; height: 4px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.6), 0 0 20px rgba(236, 72, 153, 0.4);
+            animation: float 25s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px) rotate(720deg); opacity: 0; }
+        }
+
+        .header {
+            position: relative; z-index: 10;
+            text-align: center;
+            padding: 40px 20px 30px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(236, 72, 153, 0.15) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .header-logos {
+            display: flex; justify-content: center; align-items: center;
+            gap: 30px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+
+        .header-logo {
+            width: 90px; height: 90px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 15px rgba(139, 92, 246, 0.5));
+            transition: all 0.3s ease;
+        }
+
+        .header-logo:hover {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 25px rgba(236, 72, 153, 0.6));
+        }
+
+        .header h1 {
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 900;
+            background: linear-gradient(135deg, #a78bfa 0%, #e879f9 30%, #f472b6 60%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 80px rgba(139, 92, 246, 0.5);
+            letter-spacing: -2px; margin-bottom: 10px;
+            animation: titleGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            from { filter: drop-shadow(0 0 20px rgba(139, 92, 246, 0.4)); }
+            to { filter: drop-shadow(0 0 40px rgba(236, 72, 153, 0.6)); }
+        }
+
+        .header .subtitle {
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            color: rgba(255, 255, 255, 0.85);
+            font-weight: 500;
+            text-shadow: 0 2px 15px rgba(0,0,0,0.3);
+        }
+
+        .header .course-badges {
+            display: flex; justify-content: center;
+            gap: 15px; margin-top: 20px; flex-wrap: wrap;
+        }
+
+        .badge {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            padding: 10px 25px;
+            border-radius: 50px;
+            color: white;
+            font-weight: 600; font-size: 0.9rem;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .badge:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(139, 92, 246, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+            border-color: var(--glass-border-strong);
+        }
+
+        .container {
+            position: relative; z-index: 10;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .tabs {
+            display: flex; justify-content: center;
+            gap: 15px; margin-bottom: 40px; flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 16px 40px;
+            border-radius: 50px;
+            color: white;
+            font-weight: 600; font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.1);
+            font-family: 'Poppins', sans-serif;
+            position: relative; overflow: hidden;
+        }
+
+        .tab-btn::before {
+            content: ''; position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .tab-btn:hover::before { left: 100%; }
+
+        .tab-btn:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 30px rgba(139, 92, 246, 0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+            border-color: var(--glass-border-strong);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.6), rgba(236, 72, 153, 0.6));
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.4), 0 0 60px rgba(236, 72, 153, 0.2), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.6s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+            transition: all 0.4s ease;
+            position: relative; overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: ''; position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            opacity: 0; transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+
+        .glass-card:hover::before { opacity: 1; }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 60px rgba(139, 92, 246, 0.25), 0 0 40px rgba(236, 72, 153, 0.1), inset 0 1px 0 rgba(255,255,255,0.15);
+            border-color: var(--glass-border-strong);
+        }
+
+        .glass-card h2 {
+            color: white; font-size: 1.8rem;
+            margin-bottom: 25px;
+            display: flex; align-items: center; gap: 12px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .glass-card h2 i {
+            background: linear-gradient(135deg, #a78bfa, #e879f9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.5rem;
+            filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.5));
+        }
+
+        .form-group { margin-bottom: 22px; }
+
+        .form-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 16px 20px;
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(10px);
+            color: white;
+            font-size: 1rem;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.4s ease;
+            outline: none;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .form-group input::placeholder, .form-group textarea::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: rgba(236, 72, 153, 0.6);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.2), inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .form-group select option { background: #1e1b4b; color: white; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+
+        .btn {
+            padding: 16px 45px;
+            border: none; border-radius: 50px;
+            font-size: 1rem; font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            display: inline-flex;
+            align-items: center; gap: 12px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn::before {
+            content: ''; position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before { left: 100%; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.9), rgba(236, 72, 153, 0.9));
+            color: white;
+            box-shadow: 0 8px 30px rgba(139, 92, 246, 0.4), 0 0 20px rgba(236, 72, 153, 0.2);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(139, 92, 246, 0.6), 0 0 30px rgba(236, 72, 153, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(52, 211, 153, 0.9));
+            color: white;
+            box-shadow: 0 8px 30px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(16, 185, 129, 0.6);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.9), rgba(248, 113, 113, 0.9));
+            color: white;
+            box-shadow: 0 8px 30px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.9), rgba(251, 191, 36, 0.9));
+            color: white;
+            box-shadow: 0 8px 30px rgba(245, 158, 11, 0.4);
+        }
+
+        .qr-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px; align-items: start;
+        }
+
+        @media (max-width: 768px) { .qr-section { grid-template-columns: 1fr; } }
+
+        .qr-display {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            min-height: 320px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; align-items: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3), inset 0 0 0 1px rgba(255,255,255,0.5);
+        }
+
+        .qr-display canvas, .qr-display img {
+            max-width: 250px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+
+        .qr-placeholder {
+            color: #94a3b8; font-size: 1.1rem;
+        }
+
+        .qr-placeholder i {
+            font-size: 4rem; margin-bottom: 15px;
+            display: block; color: #cbd5e1;
+        }
+
+        .scanner-container {
+            position: relative;
+            width: 100%; max-width: 400px;
+            margin: 0 auto;
+            border-radius: 20px; overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 40px rgba(139, 92, 246, 0.2);
+        }
+
+        .scanner-container video {
+            width: 100%; display: block;
+            border-radius: 20px;
+        }
+
+        .event-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            transition: all 0.4s ease;
+            position: relative; overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .event-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: linear-gradient(to bottom, var(--primary-purple), var(--primary-pink));
+        }
+
+        .event-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 10px 40px rgba(139, 92, 246, 0.2), inset 0 1px 0 rgba(255,255,255,0.15);
+            border-color: var(--glass-border-strong);
+        }
+
+        .event-card h3 {
+            color: white; font-size: 1.3rem;
+            margin-bottom: 12px;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .event-card h3 i { color: #e879f9; }
+
+        .event-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px; margin-top: 15px;
+        }
+
+        .event-detail {
+            display: flex; align-items: center; gap: 10px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.95rem;
+        }
+
+        .event-detail i { color: #a78bfa; width: 20px; }
+
+        .event-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem; font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .event-badge.uniform-white { background: rgba(255, 255, 255, 0.2); color: white; }
+        .event-badge.uniform-polo { background: rgba(59, 130, 246, 0.3); color: #93c5fd; }
+        .event-badge.uniform-civilian { background: rgba(16, 185, 129, 0.3); color: #6ee7b7; }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 0 0 1px var(--glass-border);
+        }
+
+        table { width: 100%; border-collapse: collapse; color: white; }
+
+        th, td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        th {
+            background: rgba(139, 92, 246, 0.2);
+            font-weight: 600; font-size: 0.85rem;
+            text-transform: uppercase; letter-spacing: 1.5px;
+            color: #c4b5fd;
+        }
+
+        tr:hover { background: rgba(255, 255, 255, 0.03); }
+
+        .status-present {
+            background: rgba(16, 185, 129, 0.25);
+            color: #6ee7b7;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.8rem; font-weight: 600;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+        }
+
+        .status-late {
+            background: rgba(245, 158, 11, 0.25);
+            color: #fcd34d;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.8rem; font-weight: 600;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+        }
+
+        .status-absent {
+            background: rgba(239, 68, 68, 0.25);
+            color: #fca5a5;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.8rem; font-weight: 600;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
+        }
+
+        .toast {
+            position: fixed; bottom: 30px; right: 30px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px 30px;
+            color: white; font-weight: 500;
+            box-shadow: var(--glass-shadow), 0 0 30px rgba(139, 92, 246, 0.2);
+            z-index: 2000;
+            transform: translateX(400px);
+            transition: transform 0.4s ease;
+            display: flex; align-items: center; gap: 12px;
+        }
+
+        .toast.show { transform: translateX(0); }
+        .toast.success { border-left: 4px solid #10b981; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        .toast.info { border-left: 4px solid #3b82f6; }
+
+        .floating-widget {
+            position: fixed;
+            top: 50%; right: 20px;
+            transform: translateY(-50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            width: 280px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.3), 0 0 20px rgba(139, 92, 246, 0.1);
+            z-index: 100;
+            transition: all 0.4s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .floating-widget:hover {
+            box-shadow: 0 12px 40px rgba(139, 92, 246, 0.3), 0 0 30px rgba(236, 72, 153, 0.15);
+            border-color: var(--glass-border-strong);
+        }
+
+        .floating-widget h3 {
+            color: white; font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .floating-widget h3 i { color: #e879f9; }
+
+        .widget-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .widget-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-3px);
+        }
+
+        .widget-item p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem; line-height: 1.5;
+        }
+
+        .widget-item small {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 1400px) { .floating-widget { display: none; } }
+
+        .footer {
+            position: relative; z-index: 10;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--glass-border);
+            padding: 50px 20px 30px;
+            margin-top: 60px;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+        }
+
+        .footer-section h3 {
+            color: white; font-size: 1.2rem;
+            margin-bottom: 20px;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .footer-section p, .footer-section a {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            line-height: 1.8;
+            transition: color 0.3s;
+        }
+
+        .footer-section a:hover { color: #e879f9; }
+
+        .social-links {
+            display: flex; gap: 15px;
+            margin-top: 15px; flex-wrap: wrap;
+        }
+
+        .social-links a {
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center; justify-content: center;
+            color: white; font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .social-links a:hover {
+            background: linear-gradient(135deg, var(--primary-purple), var(--primary-pink));
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+            border-color: transparent;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            margin-top: 40px; padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px; margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center; color: white;
+            transition: all 0.4s ease;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(139, 92, 246, 0.25), 0 0 20px rgba(236, 72, 153, 0.1), inset 0 1px 0 rgba(255,255,255,0.15);
+            border-color: var(--glass-border-strong);
+        }
+
+        .stat-card i {
+            font-size: 2.5rem; margin-bottom: 10px;
+            background: linear-gradient(135deg, #a78bfa, #e879f9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.5));
+        }
+
+        .stat-card .number { font-size: 2rem; font-weight: 700; margin: 5px 0; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .stat-card .label { font-size: 0.9rem; opacity: 0.8; }
+
+        input[type="file"] { display: none; }
+
+        .file-upload-btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 14px 28px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px dashed var(--glass-border);
+            border-radius: 16px; color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .file-upload-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--primary-pink);
+            box-shadow: 0 0 20px rgba(236, 72, 153, 0.2);
+        }
+
+        .uniform-selector {
+            display: flex; gap: 15px; flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .uniform-option {
+            flex: 1; min-width: 150px;
+            padding: 20px;
+            border-radius: 16px;
+            border: 2px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .uniform-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--glass-border-strong);
+        }
+
+        .uniform-option.selected {
+            border-color: var(--primary-pink);
+            background: rgba(236, 72, 153, 0.15);
+            box-shadow: 0 0 20px rgba(236, 72, 153, 0.2);
+        }
+
+        .uniform-option i { font-size: 2rem; margin-bottom: 8px; display: block; }
+        .uniform-option.white i { color: #f8fafc; }
+        .uniform-option.polo i { color: #93c5fd; }
+        .uniform-option.civilian i { color: #6ee7b7; }
+        .uniform-option span { font-size: 0.9rem; font-weight: 500; color: white; }
+
+        .sync-indicator {
+            position: fixed;
+            top: 20px; left: 20px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 50px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.8);
+            transition: all 0.3s ease;
+        }
+
+        .sync-indicator.connected { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+        .sync-indicator.disconnected { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+        .sync-indicator i { font-size: 0.7rem; }
+        .sync-indicator.connected i { animation: pulse 2s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 768px) {
+            .header { padding: 30px 15px 25px; }
+            .header-logos { gap: 15px; }
+            .header-logo { width: 60px; height: 60px; }
+            .glass-card { padding: 25px; }
+            .tabs { gap: 8px; }
+            .tab-btn { padding: 12px 25px; font-size: 0.9rem; }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(var(--primary-purple), var(--primary-pink)); border-radius: 4px; }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(236, 72, 153, 0.4); }
+        }
+
+        .glow-pulse { animation: pulse-glow 3s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+
+    <div class="sync-indicator" id="syncIndicator">
+        <i class="fas fa-circle"></i>
+        <span>Connecting...</span>
+    </div>
+
+    <div class="particles" id="particles"></div>
+
+    <div class="floating-widget" id="floatingWidget">
+        <h3><i class="fas fa-bullhorn"></i> Announcements</h3>
+        <div id="widgetContent">
+            <div class="widget-item">
+                <p>Welcome to SIC Online Attendance System!</p>
+                <small>Posted by Admin</small>
+            </div>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="header-logos">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/San_Isidro_College_logo.png/150px-San_Isidro_College_logo.png" 
+                 alt="SIC Logo" class="header-logo" title="San Isidro College" 
+                 onerror="this.style.display='none'">
+            <img src="https://scontent.fmnl4-2.fna.fbcdn.net/v/t39.30808-6/300516929_492603192872089_9093962483203338089_n.jpg" 
+                 alt="School of Nursing and Midwifery" class="header-logo" title="School of Nursing & Midwifery"
+                 onerror="this.src='https://via.placeholder.com/90x90/8b5cf6/ffffff?text=SIC+NM'; this.onerror=null">
+        </div>
+        <h1>ONLINE ATTENDANCE</h1>
+        <p class="subtitle">San Isidro College — Malaybalay City, Bukidnon</p>
+        <div class="course-badges">
+            <span class="badge"><i class="fas fa-heart-pulse"></i> Bachelor of Science in Nursing</span>
+            <span class="badge"><i class="fas fa-baby"></i> Bachelor of Science in Midwifery</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('student')">
+                <i class="fas fa-user-graduate"></i> Student Portal
+            </button>
+            <button class="tab-btn" onclick="switchTab('admin')">
+                <i class="fas fa-shield-halved"></i> Admin / Moderator
+            </button>
+        </div>
+
+        <div id="student" class="tab-content active">
+            <div class="glass-card" id="studentEventsCard">
+                <h2><i class="fas fa-calendar-star"></i> Upcoming Events</h2>
+                <div id="studentEventsList">
+                    <p style="color: rgba(255,255,255,0.6); text-align: center; padding: 30px;">
+                        <i class="fas fa-calendar-xmark" style="font-size: 2rem; display: block; margin-bottom: 10px;"></i>
+                        No events scheduled yet. Check back soon!
+                    </p>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h2><i class="fas fa-right-to-bracket"></i> Student Log In</h2>
+                <form id="studentLoginForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Student ID Number</label>
+                            <input type="text" id="studentId" placeholder="e.g., SIC-2024-001" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="studentName" placeholder="Juan Dela Cruz" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Program</label>
+                            <select id="studentProgram" required>
+                                <option value="">Select Program</option>
+                                <option value="BSN">Bachelor of Science in Nursing (BSN)</option>
+                                <option value="BSMid">Bachelor of Science in Midwifery</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Year Level</label>
+                            <select id="studentYear" required>
+                                <option value="">Select Year</option>
+                                <option value="1">1st Year</option>
+                                <option value="2">2nd Year</option>
+                                <option value="3">3rd Year</option>
+                                <option value="4">4th Year</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Section</label>
+                            <select id="studentSection" required>
+                                <option value="">Select Section</option>
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                                <option value="C">Section C</option>
+                                <option value="D">Section D</option>
+                                <option value="E">Section E</option>
+                                <option value="F">Section F</option>
+                                <option value="G">Section G</option>
+                                <option value="H">Section H</option>
+                                <option value="I">Section I</option>
+                                <option value="J">Section J</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Event (if attending)</label>
+                            <select id="studentEvent">
+                                <option value="">Select Event (Optional)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Log In & Generate QR
+                    </button>
+                </form>
+            </div>
+
+            <div class="glass-card">
+                <h2><i class="fas fa-qrcode"></i> Your Attendance QR Code</h2>
+                <div class="qr-section">
+                    <div>
+                        <p style="color: rgba(255,255,255,0.8); margin-bottom: 20px; line-height: 1.7;">
+                            After logging in, your unique QR code will be generated here. 
+                            Show this to the moderator or scan it at the attendance checkpoint to record your attendance instantly.
+                        </p>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn btn-success" onclick="downloadQR()" id="downloadBtn" style="display:none;">
+                                <i class="fas fa-download"></i> Download QR
+                            </button>
+                            <button class="btn btn-primary" onclick="printQR()" id="printBtn" style="display:none;">
+                                <i class="fas fa-print"></i> Print ID Card
+                            </button>
+                        </div>
+                    </div>
+                    <div class="qr-display" id="qrDisplay">
+                        <div class="qr-placeholder">
+                            <i class="fas fa-qrcode"></i>
+                            <p>Log in to generate your QR code</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h2><i class="fas fa-clock-rotate-left"></i> My Attendance History</h2>
+                <div class="table-container">
+                    <table id="studentHistoryTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Event / Subject</th>
+                                <th>Section</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentHistoryBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: rgba(255,255,255,0.5);">
+                                    No attendance records yet. Log in to start tracking.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="admin" class="tab-content">
+            <div class="glass-card" id="adminLoginCard">
+                <h2><i class="fas fa-lock"></i> Moderator / Admin Access</h2>
+                <p style="color: rgba(255,255,255,0.8); margin-bottom: 25px;">
+                    Enter the moderator password to access the attendance dashboard.
+                </p>
+                <form id="adminLoginForm">
+                    <div class="form-group" style="max-width: 400px;">
+                        <label>Password</label>
+                        <input type="password" id="adminPassword" placeholder="Enter moderator password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-unlock"></i> Access Dashboard
+                    </button>
+                </form>
+            </div>
+
+            <div id="adminDashboard" style="display: none;">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <i class="fas fa-users"></i>
+                        <div class="number" id="totalStudents">0</div>
+                        <div class="label">Total Students</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-check-circle"></i>
+                        <div class="number" id="presentToday">0</div>
+                        <div class="label">Present Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-user-clock"></i>
+                        <div class="number" id="lateToday">0</div>
+                        <div class="label">Late Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-percentage"></i>
+                        <div class="number" id="attendanceRate">0%</div>
+                        <div class="label">Attendance Rate</div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h2><i class="fas fa-calendar-plus"></i> Create New Event</h2>
+                    <form id="createEventForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Event Name</label>
+                                <input type="text" id="eventName" placeholder="e.g., Nursing Skills Lab" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Date</label>
+                                <input type="date" id="eventDate" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Time</label>
+                                <input type="time" id="eventTime" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Venue</label>
+                                <input type="text" id="eventVenue" placeholder="e.g., Nursing Building Room 301" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Required Uniform</label>
+                            <div class="uniform-selector">
+                                <div class="uniform-option white" data-uniform="White Clinical Uniform" onclick="selectUniform(this)">
+                                    <i class="fas fa-user-nurse"></i>
+                                    <span>White Clinical Uniform</span>
+                                </div>
+                                <div class="uniform-option polo" data-uniform="Polo Shirt" onclick="selectUniform(this)">
+                                    <i class="fas fa-shirt"></i>
+                                    <span>Polo Shirt</span>
+                                </div>
+                                <div class="uniform-option civilian" data-uniform="Civilian Shirt" onclick="selectUniform(this)">
+                                    <i class="fas fa-vest"></i>
+                                    <span>Civilian Shirt</span>
+                                </div>
+                            </div>
+                            <input type="hidden" id="selectedUniform" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Additional Notes / Instructions</label>
+                            <textarea id="eventNotes" rows="3" placeholder="Any special instructions for students..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-plus"></i> Create Event
+                        </button>
+                    </form>
+                </div>
+
+                <div class="glass-card">
+                    <h2><i class="fas fa-list-check"></i> Active Events</h2>
+                    <div id="adminEventsList">
+                        <p style="color: rgba(255,255,255,0.6); text-align: center; padding: 30px;">
+                            <i class="fas fa-calendar-plus" style="font-size: 2rem; display: block; margin-bottom: 10px;"></i>
+                            No events created yet. Create your first event above.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h2><i class="fas fa-bullhorn"></i> Student Dashboard Widget</h2>
+                    <p style="color: rgba(255,255,255,0.8); margin-bottom: 20px;">
+                        Post announcements, reminders, or info that will appear on the student dashboard widget.
+                    </p>
+                    <form id="widgetForm">
+                        <div class="form-group">
+                            <label>Announcement Title</label>
+                            <input type="text" id="widgetTitle" placeholder="e.g., Important Reminder" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Message Content</label>
+                            <textarea id="widgetMessage" rows="2" placeholder="Enter your message..." required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Urgency Level</label>
+                            <select id="widgetUrgency">
+                                <option value="normal">Normal</option>
+                                <option value="important">Important</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Post to Widget
+                        </button>
+                    </form>
+                    <div style="margin-top: 20px;">
+                        <h3 style="color: white; font-size: 1rem; margin-bottom: 10px;">Current Widget Items</h3>
+                        <div id="widgetItemsList">
+                            <p style="color: rgba(255,255,255,0.5); font-size: 0.9rem;">No widget items yet.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h2><i class="fas fa-camera"></i> QR Code Scanner</h2>
+                    <p style="color: rgba(255,255,255,0.8); margin-bottom: 20px;">
+                        Point your camera at a student's QR code to automatically record their attendance.
+                    </p>
+                    <div class="form-group" style="max-width: 400px; margin-bottom: 20px;">
+                        <label>Select Event for Scanning</label>
+                        <select id="scanEventSelect">
+                            <option value="">General Attendance</option>
+                        </select>
+                    </div>
+                    <div class="scanner-container" id="scannerContainer">
+                        <div style="background: rgba(0,0,0,0.3); border-radius: 20px; padding: 60px 20px; text-align: center; color: white;">
+                            <i class="fas fa-camera" style="font-size: 3rem; margin-bottom: 15px; opacity: 0.5;"></i>
+                            <p>Camera access required for QR scanning</p>
+                            <button class="btn btn-primary" onclick="startScanner()" style="margin-top: 15px;">
+                                <i class="fas fa-video"></i> Start Camera
+                            </button>
+                        </div>
+                    </div>
+                    <div id="scanResult" style="margin-top: 20px; padding: 15px; border-radius: 12px; display: none;"></div>
+                </div>
+
+                <div class="glass-card">
+                    <h2><i class="fas fa-pen-to-square"></i> Manual Attendance Entry</h2>
+                    <form id="manualEntryForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Student ID</label>
+                                <input type="text" id="manualId" placeholder="SIC-2024-001" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="manualName" placeholder="Juan Dela Cruz" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Program</label>
+                                <select id="manualProgram" required>
+                                    <option value="">Select Program</option>
+                                    <option value="BSN">BSN</option>
+                                    <option value="BSMid">BS Midwifery</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Year Level</label>
+                                <select id="manualYear" required>
+                                    <option value="">Select Year</option>
+                                    <option value="1">1st Year</option>
+                                    <option value="2">2nd Year</option>
+                                    <option value="3">3rd Year</option>
+                                    <option value="4">4th Year</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Section</label>
+                                <select id="manualSection" required>
+                                    <option value="">Select Section</option>
+                                    <option value="A">Section A</option>
+                                    <option value="B">Section B</option>
+                                    <option value="C">Section C</option>
+                                    <option value="D">Section D</option>
+                                    <option value="E">Section E</option>
+                                    <option value="F">Section F</option>
+                                    <option value="G">Section G</option>
+                                    <option value="H">Section H</option>
+                                    <option value="I">Section I</option>
+                                    <option value="J">Section J</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Event</label>
+                                <select id="manualEvent">
+                                    <option value="">General Attendance</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Subject / Event Name</label>
+                                <input type="text" id="manualSubject" placeholder="Nursing Fundamentals" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select id="manualStatus" required>
+                                    <option value="Present">Present</option>
+                                    <option value="Late">Late</option>
+                                    <option value="Absent">Absent</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-plus"></i> Record Attendance
+                        </button>
+                    </form>
+                </div>
+
+                <div class="glass-card">
+                    <h2><i class="fas fa-list-check"></i> All Attendance Records</h2>
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                        <button class="btn btn-primary" onclick="exportToExcel()">
+                            <i class="fas fa-file-excel"></i> Download as Excel
+                        </button>
+                        <button class="btn btn-danger" onclick="clearAllRecords()">
+                            <i class="fas fa-trash"></i> Clear All
+                        </button>
+                        <div style="margin-left: auto; display: flex; gap: 10px; align-items: center;">
+                            <label class="file-upload-btn" for="csvUpload">
+                                <i class="fas fa-upload"></i> Import CSV
+                            </label>
+                            <input type="file" id="csvUpload" accept=".csv" onchange="importCSV(event)">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="adminRecordsTable">
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Name</th>
+                                    <th>Program</th>
+                                    <th>Year</th>
+                                    <th>Section</th>
+                                    <th>Event</th>
+                                    <th>Date</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                    <th>Method</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminRecordsBody">
+                                <tr>
+                                    <td colspan="10" style="text-align: center; color: rgba(255,255,255,0.5);">
+                                        No records yet. Use QR scan or manual entry to add attendance.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3><i class="fas fa-school"></i> San Isidro College</h3>
+                <p>Established in 1949<br>Malaybalay City, Bukidnon<br>Philippines</p>
+                <p style="margin-top: 10px;">College of Nursing & Midwifery</p>
+            </div>
+            <div class="footer-section">
+                <h3><i class="fas fa-envelope"></i> Contact Us</h3>
+                <p><i class="fas fa-location-dot"></i> Fortich St., Malaybalay City</p>
+                <p><i class="fas fa-phone"></i> (088) 221-1234</p>
+                <p><i class="fas fa-envelope"></i> registrar@sic.edu.ph</p>
+            </div>
+            <div class="footer-section">
+                <h3><i class="fas fa-share-nodes"></i> Follow Us</h3>
+                <p>Stay connected with San Isidro College</p>
+                <div class="social-links">
+                    <a href="https://www.facebook.com/share/1Egs8oQup4/" target="_blank" title="SIC Nursing FB">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://www.facebook.com/share/1JLfSeDAWJ/" target="_blank" title="SIC Nursing FB 2">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://www.facebook.com/share/1D4JjscnZL/" target="_blank" title="SIC Nursing FB 3">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://www.tiktok.com/@sanisidrocollege" target="_blank" title="TikTok">
+                        <i class="fab fa-tiktok"></i>
+                    </a>
+                    <a href="https://sic.edu.ph" target="_blank" title="Website">
+                        <i class="fas fa-globe"></i>
+                    </a>
+                    <a href="mailto:registrar@sic.edu.ph" title="Email">
+                        <i class="fas fa-envelope"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-section">
+                <h3><i class="fas fa-circle-info"></i> Quick Links</h3>
+                <p><a href="#" onclick="switchTab('student'); return false;">Student Portal</a></p>
+                <p><a href="#" onclick="switchTab('admin'); return false;">Admin Dashboard</a></p>
+                <p><a href="https://sic.edu.ph" target="_blank">Official Website</a></p>
+                <p><a href="#" onclick="showToast('Helpdesk coming soon!', 'info'); return false;">Help & Support</a></p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2024 San Isidro College. All rights reserved. | Online Attendance System</p>
+            <p style="margin-top: 5px; font-size: 0.8rem;">Ora et Labora — Pray and Work</p>
+        </div>
+    </footer>
+
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle" id="toastIcon"></i>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+
+        // ==================== FIREBASE CONFIGURATION ====================
+        // Your actual Firebase config for nursing-attendanceman project
+        const firebaseConfig = {
+            apiKey: "AIzaSyB2hptGRHODLQSgMwUGYqpJN-1jEGP-Hqc",
+            authDomain: "nursing-attendanceman.firebaseapp.com",
+            databaseURL: "https://nursing-attendanceman-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "nursing-attendanceman",
+            storageBucket: "nursing-attendanceman.firebasestorage.app",
+            messagingSenderId: "885121586328",
+            appId: "1:885121586328:web:e5eb1f9230e821fedb2ced"
+        };
+
+        // Initialize Firebase (using compat SDK)
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Database references
+        const attendanceRef = database.ref('attendance');
+        const eventsRef = database.ref('events');
+        const widgetRef = database.ref('widget');
+
+        // ==================== CONNECTION STATUS ====================
+        const syncIndicator = document.getElementById('syncIndicator');
+
+        database.ref('.info/connected').on('value', (snap) => {
+            if (snap.val() === true) {
+                syncIndicator.className = 'sync-indicator connected';
+                syncIndicator.innerHTML = '<i class="fas fa-circle"></i><span>Live Sync</span>';
+            } else {
+                syncIndicator.className = 'sync-indicator disconnected';
+                syncIndicator.innerHTML = '<i class="fas fa-circle"></i><span>Offline</span>';
+            }
+        });
+
+        // ==================== PARTICLES ====================
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 40; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDuration = (20 + Math.random() * 25) + 's';
+                particle.style.animationDelay = Math.random() * 25 + 's';
+                particle.style.width = particle.style.height = (3 + Math.random() * 12) + 'px';
+                container.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        // ==================== DATA STATE ====================
+        let attendanceRecords = [];
+        let events = [];
+        let widgetItems = [];
+        let currentStudent = JSON.parse(localStorage.getItem('sic_currentStudent')) || null;
+        let html5QrCode = null;
+        let lastScannedQR = null;
+        let lastScanTime = 0;
+        const ADMIN_PASSWORD = 'NURSINGORAETLABORA';
+        const LATE_THRESHOLD_MINUTES = 15;
+        const SCAN_COOLDOWN_MS = 2000;
+
+        // ==================== REAL-TIME LISTENERS ====================
+        // These automatically update ALL connected devices when data changes
+
+        attendanceRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            attendanceRecords = data ? Object.values(data).reverse() : [];
+            updateAdminTable();
+            updateStats();
+            if (currentStudent) updateStudentHistory(currentStudent.id);
+        });
+
+        eventsRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            events = data ? Object.values(data) : [];
+            renderEvents();
+        });
+
+        widgetRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            widgetItems = data ? Object.values(data).reverse() : [];
+            renderWidget();
+        });
+
+        // ==================== TABS ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.closest('.tab-btn').classList.add('active');
+        }
+
+        // ==================== TOAST ====================
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            toast.className = 'toast ' + type;
+            msg.textContent = message;
+
+            const icons = { success: 'fa-check-circle', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+            icon.className = 'fas ' + icons[type];
+
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ==================== UNIFORM SELECTOR ====================
+        function selectUniform(element) {
+            document.querySelectorAll('.uniform-option').forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+            document.getElementById('selectedUniform').value = element.dataset.uniform;
+        }
+
+        // ==================== EVENT MANAGEMENT ====================
+        function createEventCard(event, isAdmin) {
+            const uniformClass = event.uniform === 'White Clinical Uniform' ? 'uniform-white' : 
+                                event.uniform === 'Polo Shirt' ? 'uniform-polo' : 'uniform-civilian';
+            const uniformIcon = event.uniform === 'White Clinical Uniform' ? 'fa-user-nurse' : 
+                               event.uniform === 'Polo Shirt' ? 'fa-shirt' : 'fa-vest';
+
+            const deleteBtn = isAdmin ? 
+                `<button class="btn btn-danger" style="padding: 8px 20px; font-size: 0.85rem; margin-top: 15px;" onclick="deleteEvent('${event.id}')">
+                    <i class="fas fa-trash"></i> Delete Event
+                </button>` : '';
+
+            return `
+                <div class="event-card" data-event-id="${event.id}">
+                    <h3><i class="fas fa-calendar-day"></i> ${event.name}</h3>
+                    <div class="event-details">
+                        <div class="event-detail">
+                            <i class="fas fa-calendar"></i>
+                            <span>${event.date}</span>
+                        </div>
+                        <div class="event-detail">
+                            <i class="fas fa-clock"></i>
+                            <span>${event.time}</span>
+                        </div>
+                        <div class="event-detail">
+                            <i class="fas fa-location-dot"></i>
+                            <span>${event.venue}</span>
+                        </div>
+                        <div class="event-detail">
+                            <i class="fas ${uniformIcon}"></i>
+                            <span class="event-badge ${uniformClass}">${event.uniform}</span>
+                        </div>
+                    </div>
+                    ${event.notes ? `<p style="color: rgba(255,255,255,0.7); margin-top: 12px; font-size: 0.9rem; line-height: 1.5;"><i class="fas fa-note-sticky" style="margin-right: 8px;"></i>${event.notes}</p>` : ''}
+                    ${deleteBtn}
+                </div>
+            `;
+        }
+
+        function renderEvents() {
+            const studentList = document.getElementById('studentEventsList');
+            const adminList = document.getElementById('adminEventsList');
+            const eventSelects = document.querySelectorAll('#studentEvent, #scanEventSelect, #manualEvent');
+
+            if (events.length === 0) {
+                if (studentList) studentList.innerHTML = `
+                    <p style="color: rgba(255,255,255,0.6); text-align: center; padding: 30px;">
+                        <i class="fas fa-calendar-xmark" style="font-size: 2rem; display: block; margin-bottom: 10px;"></i>
+                        No events scheduled yet. Check back soon!
+                    </p>`;
+                if (adminList) adminList.innerHTML = `
+                    <p style="color: rgba(255,255,255,0.6); text-align: center; padding: 30px;">
+                        <i class="fas fa-calendar-plus" style="font-size: 2rem; display: block; margin-bottom: 10px;"></i>
+                        No events created yet. Create your first event above.
+                    </p>`;
+            } else {
+                const cards = events.map(e => createEventCard(e, false)).join('');
+                if (studentList) studentList.innerHTML = cards;
+
+                const adminCards = events.map(e => createEventCard(e, true)).join('');
+                if (adminList) adminList.innerHTML = adminCards;
+            }
+
+            eventSelects.forEach(select => {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">General Attendance</option>';
+                events.forEach(e => {
+                    const option = document.createElement('option');
+                    option.value = e.id;
+                    option.textContent = `${e.name} (${e.date})`;
+                    select.appendChild(option);
+                });
+                select.value = currentValue;
+            });
+        }
+
+        document.getElementById('createEventForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const eventId = 'evt_' + Date.now();
+            const event = {
+                id: eventId,
+                name: document.getElementById('eventName').value.trim(),
+                date: document.getElementById('eventDate').value,
+                time: document.getElementById('eventTime').value,
+                venue: document.getElementById('eventVenue').value.trim(),
+                uniform: document.getElementById('selectedUniform').value,
+                notes: document.getElementById('eventNotes').value.trim(),
+                createdAt: new Date().toISOString()
+            };
+
+            if (!event.uniform) {
+                showToast('Please select a required uniform!', 'error');
+                return;
+            }
+
+            // Push to Firebase - instantly syncs to all devices
+            eventsRef.child(eventId).set(event)
+                .then(() => {
+                    this.reset();
+                    document.querySelectorAll('.uniform-option').forEach(opt => opt.classList.remove('selected'));
+                    showToast('Event created successfully!', 'success');
+                })
+                .catch(err => showToast('Error: ' + err.message, 'error'));
+        });
+
+        function deleteEvent(eventId) {
+            if (confirm('Are you sure you want to delete this event?')) {
+                eventsRef.child(eventId).remove()
+                    .then(() => showToast('Event deleted.', 'info'))
+                    .catch(err => showToast('Error: ' + err.message, 'error'));
+            }
+        }
+
+        // ==================== WIDGET MANAGEMENT ====================
+        function renderWidget() {
+            const widgetContent = document.getElementById('widgetContent');
+            const widgetItemsList = document.getElementById('widgetItemsList');
+
+            if (widgetItems.length === 0) {
+                if (widgetContent) widgetContent.innerHTML = `
+                    <div class="widget-item">
+                        <p>Welcome to SIC Online Attendance System!</p>
+                        <small>Posted by Admin</small>
+                    </div>`;
+                if (widgetItemsList) widgetItemsList.innerHTML = '<p style="color: rgba(255,255,255,0.5); font-size: 0.9rem;">No widget items yet.</p>';
+            } else {
+                const itemsHtml = widgetItems.map(item => `
+                    <div class="widget-item">
+                        <p><strong>${item.title}</strong> — ${item.message}</p>
+                        <small>${item.urgency.toUpperCase()} — ${new Date(item.timestamp).toLocaleDateString()}</small>
+                    </div>
+                `).join('');
+
+                if (widgetContent) widgetContent.innerHTML = itemsHtml;
+                if (widgetItemsList) widgetItemsList.innerHTML = widgetItems.map((item, index) => `
+                    <div class="widget-item" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <p><strong>${item.title}</strong></p>
+                            <small>${item.urgency.toUpperCase()}</small>
+                        </div>
+                        <button onclick="deleteWidgetItem('${item.id}')" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 1.2rem;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        document.getElementById('widgetForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const itemId = 'widget_' + Date.now();
+            const item = {
+                id: itemId,
+                title: document.getElementById('widgetTitle').value.trim(),
+                message: document.getElementById('widgetMessage').value.trim(),
+                urgency: document.getElementById('widgetUrgency').value,
+                timestamp: new Date().toISOString()
+            };
+
+            widgetRef.child(itemId).set(item)
+                .then(() => {
+                    this.reset();
+                    showToast('Announcement posted to student widget!', 'success');
+                })
+                .catch(err => showToast('Error: ' + err.message, 'error'));
+        });
+
+        function deleteWidgetItem(itemId) {
+            widgetRef.child(itemId).remove()
+                .then(() => showToast('Announcement removed.', 'info'))
+                .catch(err => showToast('Error: ' + err.message, 'error'));
+        }
+
+        // ==================== STUDENT LOGIN & QR ====================
+        document.getElementById('studentLoginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const student = {
+                id: document.getElementById('studentId').value.trim(),
+                name: document.getElementById('studentName').value.trim(),
+                program: document.getElementById('studentProgram').value,
+                year: document.getElementById('studentYear').value,
+                section: document.getElementById('studentSection').value,
+                eventId: document.getElementById('studentEvent').value,
+                timestamp: new Date().toISOString()
+            };
+
+            currentStudent = student;
+            localStorage.setItem('sic_currentStudent', JSON.stringify(student));
+
+            generateQR(student);
+            showToast('Welcome, ' + student.name + '! QR code generated.', 'success');
+
+            const eventName = student.eventId ? events.find(e => e.id === student.eventId)?.name : 'Student Portal Login';
+            recordAttendance(student, eventName || 'General Attendance', 'Present', 'QR');
+        });
+
+        function generateQR(student) {
+            const qrData = JSON.stringify({
+                id: student.id,
+                name: student.name,
+                program: student.program,
+                year: student.year,
+                section: student.section,
+                timestamp: new Date().toISOString()
+            });
+
+            const display = document.getElementById('qrDisplay');
+            display.innerHTML = '';
+
+            const qrContainer = document.createElement('div');
+            qrContainer.id = 'qrcode';
+            display.appendChild(qrContainer);
+
+            new QRCode(qrContainer, {
+                text: qrData,
+                width: 220, height: 220,
+                colorDark: '#1e1b4b',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            const info = document.createElement('div');
+            info.style.cssText = 'margin-top: 15px; color: #1e1b4b; font-weight: 600; font-size: 0.95rem;';
+            info.innerHTML = `
+                <p style="margin: 2px 0;">${student.name}</p>
+                <p style="margin: 2px 0; font-size: 0.85rem; color: #64748b;">${student.id}</p>
+                <p style="margin: 2px 0; font-size: 0.8rem; color: #94a3b8;">${student.program} — Year ${student.year} — Sec ${student.section}</p>
+            `;
+            display.appendChild(info);
+
+            document.getElementById('downloadBtn').style.display = 'inline-flex';
+            document.getElementById('printBtn').style.display = 'inline-flex';
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.download = 'SIC_Attendance_' + currentStudent.id + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('QR code downloaded!', 'success');
+            }
+        }
+
+        function printQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (canvas) {
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+                    <html>
+                    <head><title>SIC Attendance ID - ${currentStudent.name}</title></head>
+                    <body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:Arial; background: linear-gradient(135deg, #1e1b4b, #4c1d95);">
+                        <div style="text-align:center; border: 3px solid #8b5cf6; padding: 40px; border-radius: 24px; background: rgba(255,255,255,0.95); box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+                            <h2 style="color: #8b5cf6; margin-bottom: 5px; font-size: 1.8rem;">San Isidro College</h2>
+                            <p style="color: #ec4899; margin: 0; font-weight: bold; font-size: 1.1rem;">ONLINE ATTENDANCE</p>
+                            <img src="${canvas.toDataURL()}" style="margin: 20px 0; width: 200px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
+                            <p style="font-size: 1.3rem; font-weight: bold; margin: 5px 0; color: #1e1b4b;">${currentStudent.name}</p>
+                            <p style="color: #666; margin: 2px 0; font-size: 1rem;">${currentStudent.id}</p>
+                            <p style="color: #666; margin: 2px 0; font-size: 0.9rem;">${currentStudent.program} — Year ${currentStudent.year} — Section ${currentStudent.section}</p>
+                            <p style="color: #8b5cf6; margin-top: 15px; font-size: 0.8rem; font-weight: 600;">Ora et Labora</p>
+                        </div>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                printWindow.print();
+            }
+        }
+
+        // ==================== RECORD ATTENDANCE WITH LATE CHECKING ====================
+        function recordAttendance(student, subject, status, method) {
+            const now = new Date();
+            let finalStatus = status;
+
+            // Check if student is late based on event time
+            if (student.eventId && events.length > 0) {
+                const event = events.find(e => e.id === student.eventId);
+                if (event && event.time) {
+                    const eventTime = new Date(event.date + 'T' + event.time);
+                    const diffMinutes = Math.floor((now - eventTime) / (1000 * 60));
+
+                    if (diffMinutes > LATE_THRESHOLD_MINUTES && status === 'Present') {
+                        finalStatus = 'Late';
+                    }
+                }
+            }
+
+            const recordId = 'att_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            const record = {
+                id: student.id,
+                name: student.name,
+                program: student.program,
+                year: student.year,
+                section: student.section || 'N/A',
+                event: subject || 'General Attendance',
+                date: now.toLocaleDateString('en-PH'),
+                time: now.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                status: finalStatus,
+                method: method,
+                timestamp: now.toISOString()
+            };
+
+            // Push to Firebase - this instantly syncs to ALL connected devices!
+            attendanceRef.child(recordId).set(record)
+                .then(() => {
+                    showToast(`${student.name} marked ${finalStatus}`, 'success');
+                })
+                .catch(err => showToast('Error saving: ' + err.message, 'error'));
+        }
+
+        // ==================== ADMIN LOGIN ====================
+        document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const password = document.getElementById('adminPassword').value;
+
+            if (password === ADMIN_PASSWORD) {
+                document.getElementById('adminLoginCard').style.display = 'none';
+                document.getElementById('adminDashboard').style.display = 'block';
+                showToast('Welcome, Moderator! Dashboard loaded.', 'success');
+            } else {
+                showToast('Incorrect password. Please try again.', 'error');
+            }
+        });
+
+        // ==================== QR SCANNER WITH DUPLICATE PREVENTION ====================
+        function startScanner() {
+            const container = document.getElementById('scannerContainer');
+            container.innerHTML = '<div id="reader" style="width:100%; border-radius:20px; overflow:hidden;"></div>';
+
+            html5QrCode = new Html5Qrcode("reader");
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (decodedText) => {
+                    const now = Date.now();
+
+                    // Prevent duplicate scans within cooldown period
+                    if (decodedText === lastScannedQR && (now - lastScanTime) < SCAN_COOLDOWN_MS) {
+                        return;
+                    }
+
+                    try {
+                        const data = JSON.parse(decodedText);
+                        const student = {
+                            id: data.id,
+                            name: data.name,
+                            program: data.program,
+                            year: data.year,
+                            section: data.section
+                        };
+
+                        const eventSelect = document.getElementById('scanEventSelect');
+                        const eventId = eventSelect.value;
+                        const eventName = eventId ? events.find(e => e.id === eventId)?.name : 'QR Scan Check-in';
+
+                        if (eventId) student.eventId = eventId;
+
+                        recordAttendance(student, eventName || 'QR Scan Check-in', 'Present', 'QR Scan');
+
+                        lastScannedQR = decodedText;
+                        lastScanTime = now;
+
+                        const result = document.getElementById('scanResult');
+                        result.style.display = 'block';
+                        result.style.background = 'rgba(16, 185, 129, 0.2)';
+                        result.style.border = '1px solid rgba(16, 185, 129, 0.5)';
+                        result.style.color = '#6ee7b7';
+                        result.innerHTML = `<i class="fas fa-check-circle"></i> <strong>${data.name}</strong> (${data.id}) — Attendance recorded at ${new Date().toLocaleTimeString('en-PH')}`;
+
+                        setTimeout(() => { result.style.display = 'none'; }, 5000);
+
+                    } catch (err) {
+                        showToast('Invalid QR code format', 'error');
+                    }
+                },
+                (error) => {}
+            ).catch(err => {
+                showToast('Camera access denied or not available.', 'error');
+                container.innerHTML = `
+                    <div style="background: rgba(239,68,68,0.2); border-radius: 20px; padding: 40px; text-align: center; color: white;">
+                        <i class="fas fa-video-slash" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                        <p>Camera not available</p>
+                        <p style="font-size: 0.9rem; opacity: 0.7; margin-top: 10px;">Please use manual entry instead</p>
+                    </div>
+                `;
+            });
+        }
+
+        // ==================== MANUAL ENTRY ====================
+        document.getElementById('manualEntryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const student = {
+                id: document.getElementById('manualId').value.trim(),
+                name: document.getElementById('manualName').value.trim(),
+                program: document.getElementById('manualProgram').value,
+                year: document.getElementById('manualYear').value,
+                section: document.getElementById('manualSection').value
+            };
+
+            const eventId = document.getElementById('manualEvent').value;
+            if (eventId) student.eventId = eventId;
+
+            const subject = document.getElementById('manualSubject').value.trim();
+            const status = document.getElementById('manualStatus').value;
+
+            recordAttendance(student, subject, status, 'Manual');
+            this.reset();
+        });
+
+        // ==================== ADMIN TABLE ====================
+        function updateAdminTable() {
+            const tbody = document.getElementById('adminRecordsBody');
+
+            if (attendanceRecords.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:rgba(255,255,255,0.5);">No records yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = attendanceRecords.map(record => `
+                <tr>
+                    <td>${record.id}</td>
+                    <td>${record.name}</td>
+                    <td>${record.program}</td>
+                    <td>${record.year}</td>
+                    <td>${record.section}</td>
+                    <td>${record.event}</td>
+                    <td>${record.date}</td>
+                    <td>${record.time}</td>
+                    <td><span class="status-${record.status.toLowerCase()}">${record.status}</span></td>
+                    <td>${record.method}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStats() {
+            const today = new Date().toLocaleDateString('en-PH');
+            const todayRecords = attendanceRecords.filter(r => r.date === today);
+
+            const uniqueStudents = new Set(attendanceRecords.map(r => r.id)).size;
+            const present = todayRecords.filter(r => r.status === 'Present').length;
+            const late = todayRecords.filter(r => r.status === 'Late').length;
+            const rate = todayRecords.length > 0 ? Math.round((present / todayRecords.length) * 100) : 0;
+
+            document.getElementById('totalStudents').textContent = uniqueStudents;
+            document.getElementById('presentToday').textContent = present;
+            document.getElementById('lateToday').textContent = late;
+            document.getElementById('attendanceRate').textContent = rate + '%';
+        }
+
+        function updateStudentHistory(studentId) {
+            const tbody = document.getElementById('studentHistoryBody');
+            const history = attendanceRecords.filter(r => r.id === studentId);
+
+            if (history.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:rgba(255,255,255,0.5);">No records yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = history.map(record => `
+                <tr>
+                    <td>${record.date}</td>
+                    <td>${record.time}</td>
+                    <td>${record.event}</td>
+                    <td>${record.section}</td>
+                    <td><span class="status-${record.status.toLowerCase()}">${record.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== EXCEL EXPORT ====================
+        function exportToExcel() {
+            if (attendanceRecords.length === 0) {
+                showToast('No records to export!', 'error');
+                return;
+            }
+
+            const data = attendanceRecords.map(r => ({
+                'Student ID': r.id,
+                'Name': r.name,
+                'Program': r.program,
+                'Year': r.year,
+                'Section': r.section,
+                'Event': r.event,
+                'Date': r.date,
+                'Time': r.time,
+                'Status': r.status,
+                'Method': r.method
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Attendance Records');
+
+            const now = new Date();
+            const filename = `SIC_Attendance_${now.toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, filename);
+
+            showToast('Excel file downloaded successfully!', 'success');
+        }
+
+        // ==================== CSV IMPORT ====================
+        function importCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const lines = text.split('\n');
+
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+
+                    const recordId = 'att_' + Date.now() + '_' + i;
+                    const record = {
+                        id: values[0] || '',
+                        name: values[1] || '',
+                        program: values[2] || '',
+                        year: values[3] || '',
+                        section: values[4] || 'N/A',
+                        event: values[5] || 'Imported',
+                        date: values[6] || new Date().toLocaleDateString('en-PH'),
+                        time: values[7] || new Date().toLocaleTimeString('en-PH'),
+                        status: values[8] || 'Present',
+                        method: 'CSV Import',
+                        timestamp: new Date().toISOString()
+                    };
+
+                    attendanceRef.child(recordId).set(record);
+                }
+
+                showToast('CSV imported successfully!', 'success');
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ==================== CLEAR ALL ====================
+        function clearAllRecords() {
+            if (confirm('Are you sure you want to delete ALL attendance records? This cannot be undone.')) {
+                attendanceRef.remove()
+                    .then(() => showToast('All records cleared.', 'info'))
+                    .catch(err => showToast('Error: ' + err.message, 'error'));
+            }
+        }
+
+        // ==================== INIT ====================
+        if (currentStudent) {
+            document.getElementById('studentId').value = currentStudent.id;
+            document.getElementById('studentName').value = currentStudent.name;
+            document.getElementById('studentProgram').value = currentStudent.program;
+            document.getElementById('studentYear').value = currentStudent.year;
+            document.getElementById('studentSection').value = currentStudent.section || '';
+            generateQR(currentStudent);
+        }
+    </script>
+</body>
+</html>
